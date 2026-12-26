@@ -26,7 +26,12 @@ jobs:
           xcode-version: "26.2"
 
       - name: Homebrew packages (ninja, llvm, libarchive, pkg-config)
-        run: brew install ninja llvm libarchive pkg-config meson
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          brew install ninja libarchive pkg-config meson
+          brew install --only-bottles llvm || echo "llvm bottle unavailable on this runner; iSH VDSO build will warn and continue"
 
       - name: Go (rclone)
         uses: actions/setup-go@v5
