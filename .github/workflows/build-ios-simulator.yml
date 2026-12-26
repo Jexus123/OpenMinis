@@ -26,10 +26,7 @@ jobs:
           xcode-version: latest-stable
 
       - name: Homebrew packages (ninja, llvm, libarchive, pkg-config)
-        run: brew install ninja llvm libarchive pkg-config
-
-      - name: Meson
-        run: python3 -m pip install --user meson || pip3 install meson
+        run: brew install ninja llvm libarchive pkg-config meson
 
       - name: Go (rclone)
         uses: actions/setup-go@v5
