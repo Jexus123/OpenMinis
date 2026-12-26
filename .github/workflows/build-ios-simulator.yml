@@ -13,7 +13,7 @@ on:
 
 jobs:
   ios-simulator:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
         run: |
           xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
 
       - name: Package simulator .ipa
         run: |
