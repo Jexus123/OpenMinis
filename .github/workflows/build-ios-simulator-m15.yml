@@ -98,12 +98,12 @@ jobs:
       - name: Build Minis (unsigned, iOS Simulator arm64)
         run: |
           xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
-            -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES ENABLE_TESTABILITY=NO STRIP_INSTALLED_PRODUCT=YES build
 
       - name: Package simulator .ipa
         run: |
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -name 'Minis.app' -path '*Debug-iphonesimulator*' -print -quit)
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -name 'Minis.app' -path '*Release-iphonesimulator*' -print -quit)
           echo "APP=$APP"
           test -n "$APP"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" || true
@@ -112,6 +112,15 @@ jobs:
           rm -rf "$RUNNER_TEMP/pkg"
           mkdir -p "$RUNNER_TEMP/pkg/Payload"
           cp -R "$APP" "$RUNNER_TEMP/pkg/Payload/"
+          # Re-sign ad-hoc after the Release strip phase: strip -x shrinks the
+          # pre-signed RealTimeCut framework after signing, leaving stale
+          # CodeDirectories that dyld rejects. Frameworks/appex first, app
+          # last; hard-fail if RealTimeCut does not verify afterwards.
+          find "$RUNNER_TEMP/pkg/Payload/Minis.app/Frameworks" -maxdepth 1 -name '*.framework' -exec codesign --force --sign - --timestamp=none {} +
+          find "$RUNNER_TEMP/pkg/Payload/Minis.app" -name '*.appex' -exec codesign --force --sign - --timestamp=none {} +
+          codesign --force --sign - --timestamp=none "$RUNNER_TEMP/pkg/Payload/Minis.app"
+          codesign --verify --strict "$RUNNER_TEMP/pkg/Payload/Minis.app/Frameworks/RealTimeCutVADCXXLibrary.framework"
+          codesign --verify --strict "$RUNNER_TEMP/pkg/Payload/Minis.app" || true
           cd "$RUNNER_TEMP/pkg"
           ditto -c -k --keepParent Payload "$GITHUB_WORKSPACE/Minis-simulator.ipa"
           ls -lh "$GITHUB_WORKSPACE/Minis-simulator.ipa"

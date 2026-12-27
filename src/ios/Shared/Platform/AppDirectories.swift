@@ -28,7 +28,19 @@ enum AppDirectories {
     /// be read or written here.
     static func appGroupContainer(_ groupID: String) -> URL? {
         #if os(iOS)
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)
+        if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) {
+            return container
+        }
+        // Fallback for installs with no provisioned app-group container
+        // (e.g. unsigned simulator installs): callers force-unwrap this
+        // result on the first-render path, so nil here kills the app
+        // before first content. A plain library subdir keeps those
+        // paths working; behaviour is unchanged when a container exists.
+        let fallback = library
+            .appendingPathComponent("AppGroup", isDirectory: true)
+            .appendingPathComponent(groupID, isDirectory: true)
+        try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
+        return fallback
         #else
         let url = URL(fileURLWithPath: MinisHomeDirectory(), isDirectory: true)
             .appendingPathComponent("AppGroup", isDirectory: true)
