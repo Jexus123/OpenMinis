@@ -37,12 +37,14 @@ jobs:
           command -v meson >/dev/null || python3 -m pip install --user meson || python3 -m pip install --user --break-system-packages meson
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           for d in "$HOME/Library/Python/"*/bin; do [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"; done
+          export PATH="$HOME/.local/bin:$HOME/Library/Python/3.14/bin:$HOME/Library/Python/3.15/bin:$HOME/Library/Python/3.13/bin:$PATH"
           if [ "$(uname -m)" = "x86_64" ]; then
             cd "$RUNNER_TEMP"
             curl -fL -o llvm.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-macOS-X64.tar.xz
             tar xf llvm.tar.xz
             rm -f llvm.tar.xz
-            LLVM_CLANG_BIN=$(find "$RUNNER_TEMP" -maxdepth 3 -path '*/bin/clang' -type f | head -1)
+            LLVM_CLANG_BIN=$(find "$RUNNER_TEMP" -path '*/bin/clang' | head -1)
+            if [ -z "$LLVM_CLANG_BIN" ]; then echo "LLVM clang not found after extract:"; find "$RUNNER_TEMP" -maxdepth 3 | head -100; exit 1; fi
             LLVM_ROOT=$(dirname "$(dirname "$LLVM_CLANG_BIN")")
             echo "LLVM_ROOT=$LLVM_ROOT"
             xattr -dr com.apple.quarantine "$LLVM_ROOT" 2>/dev/null || true
@@ -65,7 +67,8 @@ jobs:
           command -v ninja
           command -v meson
           clang --version | head -1 || true
-          command -v ld.lld || true
+          command -v ld.lld
+          ld.lld --version | head -1
           ls -l /usr/local/opt/libarchive/lib/libarchive.dylib /opt/homebrew/opt/libarchive/lib/libarchive.dylib /usr/lib/libarchive.dylib 2>/dev/null || true
 
       - name: Go (rclone)
