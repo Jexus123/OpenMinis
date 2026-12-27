@@ -1054,7 +1054,8 @@ struct ChatNavMenuBarItemInstaller: UIViewRepresentable {
             // iPhone Duo's outer screen with the toolbar in its side strip);
             // and the page's main menu stays in the bar before anything else.
             item.title = AppLocalized("More options")
-            if #available(iOS 27.0, *) { item.visibilityPriority = .high }
+            // Xcode 26.2 / iOS 26.2 SDK compatibility build: UIBarButtonItem
+            // visibilityPriority is an iOS 27 symbol; leave it unset here.
             item.menu = ChatTrailingMenuButton.buildMenu(key: menu.key, coordinator: inner)
             inner.lastKey = menu.key
 
@@ -1077,11 +1078,10 @@ struct ChatNavMenuBarItemInstaller: UIViewRepresentable {
             }
             // When the column runs out of room, Share goes to the system
             // overflow first, then Search; "..." stays in the bar above both.
-            if #available(iOS 27.0, *) {
-                searchItem.visibilityPriority = .high
-                shareItem.visibilityPriority = .standard
-                item.visibilityPriority = UIBarButtonItemVisibilityPriority(higherThan: .high)
-            }
+            // Xcode 26.2 / iOS 26.2 SDK compatibility build: visibility
+            // priorities are iOS 27 symbols and stay unset here.
+            _ = searchItem
+            _ = shareItem
         }
 
         /// [UI-261025-01] The items this installer owns, outermost first: on a
@@ -1095,10 +1095,11 @@ struct ChatNavMenuBarItemInstaller: UIViewRepresentable {
         /// Reads the vertical-bar trait from `view` and, when it changed,
         /// rebuilds the menu (with or without the two actions) and the bar.
         func refreshVerticalBar(from view: UIView) {
-            var vertical = false
-            if #available(iOS 27.1, *) {
-                vertical = view.traitCollection.verticalBarEdge != .unspecified
-            }
+            _ = view
+            // Xcode 26.2 / iOS 26.2 SDK compatibility build: the iOS 27.1
+            // vertical-bar trait cannot be referenced here, so this page
+            // always uses the ordinary horizontal bar in this build.
+            let vertical = false
             guard vertical != usesVerticalBar else { return }
             usesVerticalBar = vertical
             installGate.reset()
@@ -1320,12 +1321,10 @@ struct ChatNavMenuBarItemInstaller: UIViewRepresentable {
         view.onWindowChange = { [weak coordinator] anchor in coordinator?.attach(from: anchor) }
         // [UI-261025-01] Folding / unfolding iPhone Duo, rotating: the
         // vertical bar comes and goes, and with it Search / Share as buttons.
-        if #available(iOS 27.1, *) {
-            view.registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {
-                [weak coordinator] (anchor: AnchorView, _: UITraitCollection) in
-                coordinator?.refreshVerticalBar(from: anchor)
-            }
-        }
+        // Xcode 26.2 / iOS 26.2 SDK compatibility build: registering for the
+        // iOS 27.1 vertical-bar trait is unavailable here, so no trait
+        // observer is installed in this build.
+        _ = coordinator
         return view
     }
 

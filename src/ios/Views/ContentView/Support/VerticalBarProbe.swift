@@ -31,12 +31,9 @@ struct VerticalBarProbe: UIViewRepresentable {
             super.init(frame: frame)
             isUserInteractionEnabled = false
             isHidden = true
-            if #available(iOS 27.1, *) {
-                registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {
-                    (probe: ProbeView, _: UITraitCollection) in
-                    probe.report()
-                }
-            }
+            // Xcode 26.2 / iOS 26.2 SDK compatibility build: the iOS 27.1
+            // vertical-bar trait and its change-registration traits are not
+            // in this SDK, so this probe stays inert (always false).
         }
 
         @available(*, unavailable)
@@ -48,10 +45,7 @@ struct VerticalBarProbe: UIViewRepresentable {
         }
 
         func report() {
-            var vertical = false
-            if #available(iOS 27.1, *) {
-                vertical = traitCollection.verticalBarEdge != .unspecified
-            }
+            let vertical = false
             guard vertical != last else { return }
             last = vertical
             let onChange = onChange
@@ -65,9 +59,9 @@ struct VerticalBarProbe: UIViewRepresentable {
     /// turn later). False before iOS 27.1 and when no scene is connected yet.
     @MainActor
     static func sceneUsesVerticalBar() -> Bool {
-        guard #available(iOS 27.1, *), let scene = SceneMetrics.activeWindowScene() else { return false }
-        let traits = scene.keyWindow?.traitCollection ?? scene.traitCollection
-        return traits.verticalBarEdge != .unspecified
+        // Inert in the Xcode 26.2 / iOS 26.2 SDK compatibility build: the
+        // iOS 27.1 vertical-bar trait is unavailable to reference here.
+        false
     }
 
     func makeUIView(context: Context) -> ProbeView {

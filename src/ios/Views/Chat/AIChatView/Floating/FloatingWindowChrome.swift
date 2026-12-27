@@ -63,11 +63,13 @@ private struct FloatingFoldReader: View {
     }
 
     private func folds(_ proxy: GeometryProxy) -> [CGRect] {
-        guard #available(iOS 27.1, *) else { return [] }
-        let width = proxy.size.width
-        return proxy.reservedRegions(kind: .division).filter(\.isActive).map(\.frame).map { f in
-            direction == .rightToLeft ? CGRect(x: width - f.maxX, y: f.minY, width: f.width, height: f.height) : f
-        }
+        // Xcode 26.2 / iOS 26.2 SDK compatibility build: `reservedRegions`
+        // is an iOS 27.1 symbol and cannot be referenced here. Fold
+        // avoidance is therefore inert in this simulator build; the
+        // iPhone simulator has no fold, so its UI is unchanged.
+        _ = proxy
+        _ = direction
+        return []
     }
 
     private func report(_ proxy: GeometryProxy) {
