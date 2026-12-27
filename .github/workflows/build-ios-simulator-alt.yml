@@ -25,13 +25,32 @@ jobs:
         with:
           xcode-version: "26.2"
 
-      - name: Homebrew packages (ninja, llvm, libarchive, pkg-config)
+      - name: Host tools (ninja, meson, libarchive, pkg-config; llvm bottle if available)
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_ANALYTICS: "1"
         run: |
-          brew install ninja libarchive pkg-config meson
+          brew install --only-bottles ninja libarchive pkg-config meson || true
           brew install --only-bottles llvm || echo "llvm bottle unavailable on this runner; iSH VDSO build will warn and continue"
+          command -v ninja >/dev/null || python3 -m pip install --user ninja || python3 -m pip install --user --break-system-packages ninja
+          command -v meson >/dev/null || python3 -m pip install --user meson || python3 -m pip install --user --break-system-packages meson
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          for d in "$HOME/Library/Python/"*/bin; do [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"; done
+          export PATH="$HOME/.local/bin:$HOME/Library/Python/3.14/bin:$HOME/Library/Python/3.15/bin:$HOME/Library/Python/3.13/bin:$PATH"
+          if [ ! -e /usr/local/opt/libarchive/lib/libarchive.dylib ] && [ ! -e /opt/homebrew/opt/libarchive/lib/libarchive.dylib ]; then
+            cd "$RUNNER_TEMP"
+            curl -fL -o libarchive.tar.gz https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.gz
+            tar xzf libarchive.tar.gz
+            cd libarchive-3.7.7
+            ./configure --prefix="$RUNNER_TEMP/libarchive"
+            make -j"$(sysctl -n hw.ncpu)"
+            make install
+            sudo mkdir -p /usr/local/opt
+            sudo ln -sfn "$RUNNER_TEMP/libarchive" /usr/local/opt/libarchive
+          fi
+          command -v ninja
+          command -v meson
+          ls -l /usr/local/opt/libarchive/lib/libarchive.dylib /opt/homebrew/opt/libarchive/lib/libarchive.dylib /usr/lib/libarchive.dylib 2>/dev/null || true
 
       - name: Go (rclone)
         uses: actions/setup-go@v5
