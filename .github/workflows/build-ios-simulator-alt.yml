@@ -86,7 +86,12 @@ jobs:
           ./deps/build_lame.sh --simulator
           ./deps/build_ffmpeg.sh --simulator
           ./deps/build_ish.sh --simulator
-          [ -e deps/ish/asbestos/guest-arm64/gadgets-x86_64 ] || ln -s ../guest-x86/gadgets-x86_64 deps/ish/asbestos/guest-arm64/gadgets-x86_64
+          GA=deps/ish/asbestos/guest-arm64/gadgets-x86_64
+          if [ ! -e "$GA/crypto.S" ]; then
+            mkdir -p "$GA"
+            for f in bits.S control.S entry.S math.S memory.S misc.S string.S gadgets.h; do ln -sf "../../guest-x86/gadgets-x86_64/$f" "$GA/$f"; done
+            ln -sf ../gadgets-aarch64/crypto.S "$GA/crypto.S"
+          fi
           ./deps/prepare_alpine_rootfs.sh
           ./deps/build_rclone_ios.sh
 
